@@ -1,3 +1,61 @@
 # ADISE26_Kalkantzis
 
-Web API for the board game Onitama, written in PHP with a MySQL database.
+Web API για το επιτραπέζιο Onitama, γραμμένο σε PHP με βάση δεδομένων MySQL.
+
+Η εφαρμογή είναι υπό ανάπτυξη: η δρομολόγηση των αιτημάτων λειτουργεί, οι λειτουργίες του παιχνιδιού δεν έχουν υλοποιηθεί ακόμα.
+
+## Τοπική υλοποίηση
+
+Χρειάζονται Apache και PHP 8. Σε Debian/Ubuntu:
+
+```
+sudo apt install apache2 php libapache2-mod-php
+```
+
+1. Κατεβάστε το repository:
+   ```
+   git clone https://github.com/iee-ihu-gr-course1941/ADISE26_Kalkantzis.git
+   ```
+2. Δημιουργήστε το αρχείο `/etc/apache2/conf-available/onitama.conf`, βάζοντας το δικό σας path:
+   ```
+   Alias /onitama /path/to/ADISE26_Kalkantzis/public
+   <Directory /path/to/ADISE26_Kalkantzis/public>
+       AllowOverride All
+       Require all granted
+   </Directory>
+   ```
+3. Ενεργοποιήστε το:
+   ```
+   sudo a2enconf onitama
+   sudo systemctl reload apache2
+   ```
+
+Το API βρίσκεται στο `http://localhost/onitama/api.php/v1`.
+
+## Δοκιμή με curl
+
+Σε Windows PowerShell γράψτε `curl.exe` αντί για `curl`.
+
+| Command | Return value |
+|---|---|
+| `curl -i http://localhost/onitama/api.php/v1/games` | 501 |
+| `curl -i -X DELETE http://localhost/onitama/api.php/v1/games` | 405, `Allow: GET, POST` |
+| `curl -i http://localhost/onitama/api.php/v1/board` | 404 |
+| `curl -i -X POST -d '{bad' http://localhost/onitama/api.php/v1/games` | 400 |
+
+## Κωδικοί κατάστασης
+
+Όλες οι απαντήσεις είναι JSON. Το μήνυμα στα σφάλματα είναι στο πεδίο `errormesg`:
+
+```json
+{
+    "errormesg": "Method DELETE is not allowed here. Use GET or POST."
+}
+```
+
+| Status Code | When |
+|---|---|
+| 400 Bad Request | Request body is not valid JSON |
+| 404 Not Found | No such path |
+| 405 Method Not Allowed | The path exists but not with this method. `Allow` lists the methods allowed |
+| 501 Not Implemented | The path exists but the method is not yet implemented |
