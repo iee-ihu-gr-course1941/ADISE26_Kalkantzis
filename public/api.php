@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../lib/common.php';
+require_once __DIR__ . '/../lib/dbconnect.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim($_SERVER['PATH_INFO'] ?? '', '/');

@@ -6,10 +6,10 @@ Web API για το επιτραπέζιο Onitama, γραμμένο σε PHP μ
 
 ## Τοπική υλοποίηση
 
-Χρειάζονται Apache και PHP 8. Σε Debian/Ubuntu:
+Χρειάζονται Apache, PHP 8 και MariaDB/MySQL. Σε Debian/Ubuntu:
 
 ```
-sudo apt install apache2 php libapache2-mod-php
+sudo apt install apache2 php libapache2-mod-php php-mysql mariadb-server
 ```
 
 1. Κατεβάστε το repository:
@@ -28,6 +28,16 @@ sudo apt install apache2 php libapache2-mod-php
    ```
    sudo a2enconf onitama
    sudo systemctl reload apache2
+   ```
+4. Δημιουργήστε τη βάση και τον χρήστη της, μέσα από το `sudo mariadb`:
+   ```sql
+   CREATE DATABASE onitama CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+   CREATE USER 'onitama'@'localhost' IDENTIFIED BY 'your_password';
+   GRANT ALL PRIVILEGES ON onitama.* TO 'onitama'@'localhost';
+   ```
+5. Αντιγράψτε το αρχείο ρυθμίσεων και βάλτε στο αντίγραφο τον κωδικό σας στο `$DB_PASS`:
+   ```
+   cp private/db_upass.example.php private/db_upass.php
    ```
 
 Το API βρίσκεται στο `http://localhost/onitama/api.php/v1`.
@@ -58,4 +68,5 @@ sudo apt install apache2 php libapache2-mod-php
 | 400 Bad Request | Request body is not valid JSON |
 | 404 Not Found | No such path |
 | 405 Method Not Allowed | The path exists but not with this method. `Allow` lists the methods allowed |
+| 500 Internal Server Error | Connection to the database failed |
 | 501 Not Implemented | The path exists but the method is not yet implemented |
