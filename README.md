@@ -2,8 +2,6 @@
 
 Web API για το επιτραπέζιο Onitama, γραμμένο σε PHP με βάση δεδομένων MySQL.
 
-Η εφαρμογή είναι υπό ανάπτυξη: η δρομολόγηση των αιτημάτων λειτουργεί, οι λειτουργίες του παιχνιδιού δεν έχουν υλοποιηθεί ακόμα.
-
 ## Τοπική υλοποίηση
 
 Χρειάζονται Apache, PHP 8 και MariaDB/MySQL. Σε Debian/Ubuntu:
@@ -49,10 +47,11 @@ sudo apt install apache2 php libapache2-mod-php php-mysql mariadb-server
 
 ## Δοκιμή με curl
 
-Σε Windows PowerShell γράψτε `curl.exe` αντί για `curl`.
+Σε Windows PowerShell γράψτε `curl.exe` αντί για `curl` και `\"` αντί για `"` μέσα στο JSON.
 
 | Command | Return value |
 |---|---|
+| `curl -i -X POST -d '{"username":"Nikos","color":"R"}' http://localhost/onitama/api.php/v1/games` | 201, `game_id`, `color`, `token` |
 | `curl -i http://localhost/onitama/api.php/v1/games` | 501 |
 | `curl -i -X DELETE http://localhost/onitama/api.php/v1/games` | 405, `Allow: GET, POST` |
 | `curl -i http://localhost/onitama/api.php/v1/board` | 404 |
@@ -70,8 +69,9 @@ sudo apt install apache2 php libapache2-mod-php php-mysql mariadb-server
 
 | Status Code | When |
 |---|---|
-| 400 Bad Request | Request body is not valid JSON |
+| 201 Created | The game was created. `Location` has its address |
+| 400 Bad Request | Request body is not valid JSON, or a field is missing or wrong |
 | 404 Not Found | No such path |
 | 405 Method Not Allowed | The path exists but not with this method. `Allow` lists the methods allowed |
-| 500 Internal Server Error | Connection to the database failed |
+| 500 Internal Server Error | Database error |
 | 501 Not Implemented | The path exists but the method is not yet implemented |

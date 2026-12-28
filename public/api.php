@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../lib/common.php';
 require_once __DIR__ . '/../lib/dbconnect.php';
+require_once __DIR__ . '/../lib/games.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
 $path = rtrim($_SERVER['PATH_INFO'] ?? '', '/');
@@ -28,7 +29,7 @@ function handle_games(string $method, array $input): void {
     if ($method === 'GET') {
         print_error(501, 'Not implemented yet.');
     } elseif ($method === 'POST') {
-        print_error(501, 'Not implemented yet.');
+        create_game($input);
     } else {
         header('Allow: GET, POST');
         print_error(405, 'Method ' . $method . ' is not allowed here. Use GET or POST.');
