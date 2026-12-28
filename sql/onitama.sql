@@ -1,5 +1,8 @@
 -- Tables of the Onitama API. Importing this file deletes any existing games.
 
+DROP TABLE IF EXISTS game_card;
+DROP TABLE IF EXISTS card_move;
+DROP TABLE IF EXISTS card;
 DROP TABLE IF EXISTS board;
 DROP TABLE IF EXISTS player;
 DROP TABLE IF EXISTS game;
@@ -56,3 +59,54 @@ INSERT INTO board_empty (x, y, piece_color, piece) VALUES
 (1, 3, NULL, NULL), (2, 3, NULL, NULL), (3, 3, NULL, NULL), (4, 3, NULL, NULL), (5, 3, NULL, NULL),
 (1, 4, NULL, NULL), (2, 4, NULL, NULL), (3, 4, NULL, NULL), (4, 4, NULL, NULL), (5, 4, NULL, NULL),
 (1, 5, 'B', 'S'), (2, 5, 'B', 'S'), (3, 5, 'B', 'M'), (4, 5, 'B', 'S'), (5, 5, 'B', 'S');
+
+-- The 16 cards. If the stamp of the side card is R, Red plays first, otherwise Blue.
+CREATE TABLE card (
+    card_name varchar(10) NOT NULL,
+    stamp enum('R','B') NOT NULL,
+    PRIMARY KEY (card_name)
+);
+
+-- The moves of each card, as seen by the player who holds it:
+-- dx > 0 is to the right, dy > 0 is forward. For Blue both signs change.
+CREATE TABLE card_move (
+    card_name varchar(10) NOT NULL,
+    dx tinyint NOT NULL,
+    dy tinyint NOT NULL,
+    PRIMARY KEY (card_name, dx, dy),
+    FOREIGN KEY (card_name) REFERENCES card (card_name)
+);
+
+-- Five rows per game: two cards for each player and one at the side.
+CREATE TABLE game_card (
+    game_id int NOT NULL,
+    card_name varchar(10) NOT NULL,
+    holder enum('R','B','side') NOT NULL,
+    PRIMARY KEY (game_id, card_name),
+    FOREIGN KEY (game_id) REFERENCES game (game_id),
+    FOREIGN KEY (card_name) REFERENCES card (card_name)
+);
+
+INSERT INTO card (card_name, stamp) VALUES
+('Tiger', 'B'), ('Dragon', 'R'), ('Frog', 'R'), ('Rabbit', 'B'),
+('Crab', 'B'), ('Elephant', 'R'), ('Goose', 'B'), ('Rooster', 'R'),
+('Monkey', 'B'), ('Mantis', 'R'), ('Horse', 'R'), ('Ox', 'B'),
+('Crane', 'B'), ('Boar', 'R'), ('Eel', 'B'), ('Cobra', 'R');
+
+INSERT INTO card_move (card_name, dx, dy) VALUES
+('Tiger', 0, 2), ('Tiger', 0, -1),
+('Dragon', -2, 1), ('Dragon', 2, 1), ('Dragon', -1, -1), ('Dragon', 1, -1),
+('Frog', -2, 0), ('Frog', -1, 1), ('Frog', 1, -1),
+('Rabbit', 2, 0), ('Rabbit', 1, 1), ('Rabbit', -1, -1),
+('Crab', 0, 1), ('Crab', -2, 0), ('Crab', 2, 0),
+('Elephant', -1, 1), ('Elephant', 1, 1), ('Elephant', -1, 0), ('Elephant', 1, 0),
+('Goose', -1, 1), ('Goose', -1, 0), ('Goose', 1, 0), ('Goose', 1, -1),
+('Rooster', 1, 1), ('Rooster', -1, 0), ('Rooster', 1, 0), ('Rooster', -1, -1),
+('Monkey', -1, 1), ('Monkey', 1, 1), ('Monkey', -1, -1), ('Monkey', 1, -1),
+('Mantis', -1, 1), ('Mantis', 1, 1), ('Mantis', 0, -1),
+('Horse', 0, 1), ('Horse', -1, 0), ('Horse', 0, -1),
+('Ox', 0, 1), ('Ox', 1, 0), ('Ox', 0, -1),
+('Crane', 0, 1), ('Crane', -1, -1), ('Crane', 1, -1),
+('Boar', 0, 1), ('Boar', -1, 0), ('Boar', 1, 0),
+('Eel', -1, 1), ('Eel', -1, -1), ('Eel', 1, 0),
+('Cobra', 1, 1), ('Cobra', 1, -1), ('Cobra', -1, 0);
