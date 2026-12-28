@@ -31,13 +31,18 @@ sudo apt install apache2 php libapache2-mod-php php-mysql mariadb-server
    ```
 4. Δημιουργήστε τη βάση και τον χρήστη της, μέσα από το `sudo mariadb`:
    ```sql
-   CREATE DATABASE onitama CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+   CREATE DATABASE onitama CHARACTER SET utf8 COLLATE utf8_bin;
    CREATE USER 'onitama'@'localhost' IDENTIFIED BY 'your_password';
    GRANT ALL PRIVILEGES ON onitama.* TO 'onitama'@'localhost';
    ```
 5. Αντιγράψτε το αρχείο ρυθμίσεων και βάλτε στο αντίγραφο τον κωδικό σας στο `$DB_PASS`:
    ```
    cp private/db_upass.example.php private/db_upass.php
+   ```
+
+6. Δημιουργήστε τους πίνακες (όσα παιχνίδια υπάρχουν ήδη διαγράφονται):
+   ```
+   mariadb -u onitama -p onitama < sql/onitama.sql
    ```
 
 Το API βρίσκεται στο `http://localhost/onitama/api.php/v1`.
