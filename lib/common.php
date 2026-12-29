@@ -3,7 +3,7 @@
 function print_json(int $status, array $data): void {
     http_response_code($status);
     header('Content-Type: application/json; charset=UTF-8');
-    print json_encode($data, JSON_PRETTY_PRINT);
+    print json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 }
 
 // Sends an error response: the status code and {"errormesg": "..."}.

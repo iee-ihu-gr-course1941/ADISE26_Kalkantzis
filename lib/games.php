@@ -88,3 +88,138 @@ function deal_cards(int $game_id, array $cards): void {
         $statement->execute();
     }
 }
+
+// Sends the full state of a game.
+function show_game(int $game_id): void {
+    global $mysqli;
+
+    // In one transaction, so a move made at the same moment is seen whole or not at all.
+    try {
+        $mysqli->begin_transaction();
+        $state = read_game_state($game_id);
+        $mysqli->commit();
+    } catch (mysqli_sql_exception $error) {
+        $mysqli->rollback();
+        error_log('Reading a game failed: ' . $error->getMessage());
+        print_error(500, 'The game could not be read.');
+        return;
+    }
+
+    if ($state === null) {
+        print_error(404, 'Game ' . $game_id . ' does not exist.');
+        return;
+    }
+    print_json(200, $state);
+}
+
+// Returns the state of a game (status, players, cards, board), or null if it does not exist.
+// The tokens are secret, so they are not included.
+function read_game_state(int $game_id): ?array {
+    $games = read_rows('SELECT game_id, status, p_turn, result, win_reason FROM game WHERE game_id = ?', $game_id);
+    if (count($games) === 0) {
+        return null;
+    }
+    $state = $games[0];
+    $state['players'] = read_rows('SELECT color, username FROM player WHERE game_id = ? ORDER BY color', $game_id);
+    $state['cards'] = read_cards($game_id);
+    $state['board'] = read_rows('SELECT x, y, piece_color, piece FROM board WHERE game_id = ? ORDER BY y, x', $game_id);
+    return $state;
+}
+
+// Returns the five cards of a game, each with its holder, stamp and moves.
+function read_cards(int $game_id): array {
+    $cards = read_rows(
+        'SELECT card_name, holder, stamp FROM game_card JOIN card USING (card_name)
+         WHERE game_id = ? ORDER BY holder, card_name',
+        $game_id
+    );
+    $moves = read_rows(
+        'SELECT card_name, dx, dy FROM game_card JOIN card_move USING (card_name)
+         WHERE game_id = ? ORDER BY dy DESC, dx',
+        $game_id
+    );
+    for ($i = 0; $i < count($cards); $i++) {
+        $cards[$i]['moves'] = [];
+        foreach ($moves as $move) {
+            if ($move['card_name'] === $cards[$i]['card_name']) {
+                $cards[$i]['moves'][] = ['dx' => $move['dx'], 'dy' => $move['dy']];
+            }
+        }
+    }
+    return $cards;
+}
+
+// Runs a SELECT whose only parameter is the game id and returns all its rows.
+function read_rows(string $sql, int $game_id): array {
+    global $mysqli;
+
+    $statement = $mysqli->prepare($sql);
+    $statement->bind_param('i', $game_id);
+    $statement->execute();
+    return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+}
+
+// Takes the free seat of a game and starts the game.
+function join_game(int $game_id, string $color, array $input): void {
+    global $mysqli;
+
+    $username = read_username($input);
+    if ($username === null) {
+        print_error(400, 'Enter a username of 1 to 20 characters. Most emojis are not supported.');
+        return;
+    }
+    $token = bin2hex(random_bytes(16));
+
+    // The seat is taken and the game starts together, or nothing changes.
+    try {
+        if (count(read_rows('SELECT game_id FROM game WHERE game_id = ?', $game_id)) === 0) {
+            print_error(404, 'Game ' . $game_id . ' does not exist.');
+            return;
+        }
+
+        $mysqli->begin_transaction();
+        if (!take_seat($game_id, $color, $username, $token)) {
+            $mysqli->rollback();
+            print_error(409, 'Seat ' . $color . ' of game ' . $game_id . ' is already taken.');
+            return;
+        }
+        start_game($game_id);
+        $mysqli->commit();
+    } catch (mysqli_sql_exception $error) {
+        $mysqli->rollback();
+        error_log('Joining a game failed: ' . $error->getMessage());
+        print_error(500, 'The game could not be joined.');
+        return;
+    }
+
+    print_json(200, ['game_id' => $game_id, 'color' => $color, 'token' => $token]);
+}
+
+// Puts a player in a seat. Returns false if the seat is not free.
+// The check is inside the UPDATE, so two players can never get the same seat.
+function take_seat(int $game_id, string $color, string $username, string $token): bool {
+    global $mysqli;
+
+    $statement = $mysqli->prepare(
+        'UPDATE player SET username = ?, token = ?
+         WHERE game_id = ? AND color = ? AND username IS NULL'
+    );
+    $statement->bind_param('ssis', $username, $token, $game_id, $color);
+    $statement->execute();
+    return $statement->affected_rows === 1;
+}
+
+// Starts a game. The stamp of the side card is the color that plays first.
+function start_game(int $game_id): void {
+    global $mysqli;
+
+    $statement = $mysqli->prepare(
+        "UPDATE game SET status = 'started', p_turn = (
+             SELECT stamp FROM game_card JOIN card USING (card_name)
+             WHERE game_card.game_id = ? AND holder = 'side'
+         )
+         WHERE game_id = ?"
+    );
+    $statement->bind_param('ii', $game_id, $game_id);
+    $statement->execute();
+}

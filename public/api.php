@@ -39,7 +39,7 @@ function handle_games(string $method, array $input): void {
 // /v1/games/{id}: GET shows one game.
 function handle_game(string $method, int $game_id): void {
     if ($method === 'GET') {
-        print_error(501, 'Not implemented yet.');
+        show_game($game_id);
     } else {
         header('Allow: GET');
         print_error(405, 'Method ' . $method . ' is not allowed here. Use GET.');
@@ -49,7 +49,7 @@ function handle_game(string $method, int $game_id): void {
 // /v1/games/{id}/players/{R|B}: PUT takes that seat.
 function handle_player(string $method, int $game_id, string $color, array $input): void {
     if ($method === 'PUT') {
-        print_error(501, 'Not implemented yet.');
+        join_game($game_id, $color, $input);
     } else {
         header('Allow: PUT');
         print_error(405, 'Method ' . $method . ' is not allowed here. Use PUT.');
