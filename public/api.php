@@ -2,8 +2,10 @@
 require_once __DIR__ . '/../lib/common.php';
 require_once __DIR__ . '/../lib/dbconnect.php';
 require_once __DIR__ . '/../lib/games.php';
+require_once __DIR__ . '/../lib/moves.php';
 
 $method = $_SERVER['REQUEST_METHOD'];
+$token = $_SERVER['HTTP_APP_TOKEN'] ?? '';
 $path = rtrim($_SERVER['PATH_INFO'] ?? '', '/');
 
 $input = read_json_body();
@@ -19,7 +21,7 @@ if (preg_match('#^/v1/games$#D', $path)) {
 } elseif (preg_match('#^/v1/games/([0-9]+)/players/([RB])$#D', $path, $matches)) {
     handle_player($method, (int) $matches[1], $matches[2], $input);
 } elseif (preg_match('#^/v1/games/([0-9]+)/moves$#D', $path, $matches)) {
-    handle_moves($method, (int) $matches[1], $input);
+    handle_moves($method, (int) $matches[1], $token, $input);
 } else {
     print_error(404, "Unknown path '" . $path . "'.");
 }
@@ -27,7 +29,7 @@ if (preg_match('#^/v1/games$#D', $path)) {
 // /v1/games: GET lists the games, POST creates a game.
 function handle_games(string $method, array $input): void {
     if ($method === 'GET') {
-        print_error(501, 'Not implemented yet.');
+        list_games();
     } elseif ($method === 'POST') {
         create_game($input);
     } else {
@@ -57,9 +59,9 @@ function handle_player(string $method, int $game_id, string $color, array $input
 }
 
 // /v1/games/{id}/moves: POST plays a move or a pass.
-function handle_moves(string $method, int $game_id, array $input): void {
+function handle_moves(string $method, int $game_id, string $token, array $input): void {
     if ($method === 'POST') {
-        print_error(501, 'Not implemented yet.');
+        play_move($game_id, $token, $input);
     } else {
         header('Allow: POST');
         print_error(405, 'Method ' . $method . ' is not allowed here. Use POST.');

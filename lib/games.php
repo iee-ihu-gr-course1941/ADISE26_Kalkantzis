@@ -89,6 +89,26 @@ function deal_cards(int $game_id, array $cards): void {
     }
 }
 
+// Sends all the games with their status and players, newest first.
+function list_games(): void {
+    global $mysqli;
+
+    try {
+        $statement = $mysqli->prepare("SELECT game.game_id, status, red.username AS red_username, blue.username AS blue_username
+            FROM game
+            JOIN player AS blue ON blue.game_id = game.game_id AND blue.color = 'B'
+            JOIN player AS red ON red.game_id = game.game_id AND red.color = 'R'
+            ORDER BY game.game_id DESC");
+        $statement->execute();
+        $games = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+    } catch (mysqli_sql_exception $error) {
+        error_log('Reading the games failed: ' . $error->getMessage());
+        print_error(500, 'The games could not be read.');
+        return;
+    }
+    print_json(200, $games);
+}
+
 // Sends the full state of a game.
 function show_game(int $game_id): void {
     global $mysqli;
