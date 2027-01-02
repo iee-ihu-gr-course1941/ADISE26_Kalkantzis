@@ -55,7 +55,7 @@ sudo apt install apache2 php libapache2-mod-php php-mysql mariadb-server
 | `curl -i http://localhost/onitama/api.php/v1/games/1` | 200, the state of the game; 404 if it does not exist |
 | `curl -i -X PUT -d '{"username":"Maria"}' http://localhost/onitama/api.php/v1/games/1/players/B` | 200, `game_id`, `color`, `token`; 409 if the seat is taken |
 | `curl -i http://localhost/onitama/api.php/v1/games` | 200, the list of games |
-| `curl -i -X POST -H "App-Token: TOKEN" -d '{"x":1,"y":1,"x2":1,"y2":2}' http://localhost/onitama/api.php/v1/games/1/moves` | 200, the new state of the game |
+| `curl -i -X POST -H "App-Token: TOKEN" -d '{"card":"Tiger","x":1,"y":1,"x2":1,"y2":3}' http://localhost/onitama/api.php/v1/games/1/moves` | 200, the new state of the game and `captured` (`null`, `"S"` or `"M"`). The card must be in your hand and the move must be one of its moves; 400 if not |
 | `curl -i -X DELETE http://localhost/onitama/api.php/v1/games` | 405, `Allow: GET, POST` |
 | `curl -i http://localhost/onitama/api.php/v1/board` | 404 |
 | `curl -i -X POST -d '{bad' http://localhost/onitama/api.php/v1/games` | 400 |
@@ -78,5 +78,5 @@ sudo apt install apache2 php libapache2-mod-php php-mysql mariadb-server
 | 401 Unauthorized | The `App-Token` header is missing or does not belong to a player of this game |
 | 404 Not Found | No such path or game |
 | 405 Method Not Allowed | The path exists but not with this method. `Allow` lists the methods allowed |
-| 409 Conflict | The seat is already taken, the game has not started, or it is not your turn |
+| 409 Conflict | The seat is already taken, the game has not started or has ended, or it is not your turn |
 | 500 Internal Server Error | Database error |
